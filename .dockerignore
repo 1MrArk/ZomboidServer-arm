@@ -1,0 +1,12 @@
+.git
+.gitattributes
+.gitignore
+.dockerignore
+.env
+.env.example
+/backups/
+LICENSE
+README.md
+/docs/
+/Zomboid/
+/zomboid-server/
