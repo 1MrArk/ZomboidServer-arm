@@ -1,7 +1,10 @@
 services:
   zomboid:
     container_name: zomboid
-    image: pz_test:latest
+    image: project-zomboid-arm:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
     restart: unless-stopped
     stop_grace_period: 30s
     ports:
