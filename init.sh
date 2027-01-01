@@ -42,10 +42,14 @@ AVAIL_DISK_GB=$(df -BG --output=avail "$(dirname "$INSTALL_DIR")" 2>/dev/null | 
 
 ##port check
 [[ "$PORT" =~ ^[0-9]+$ ]] && [ "$PORT" -ge 1024 ] && [ "$PORT" -le 65534 ] || { warn "'$PORT' isn't a valid port; using ${DEF_PORT}."; PORT=$DEF_PORT; }
-[[ "$RCONPORT" =~ ^[0-9]+$ ]] && [ "$RCONPORT" -ge 1024 ] && [ "$RCONPORT" -le 65534 ] || { warn "'$RCONPORT' isn't a valid port; using ${DEF_RCONPORT}."; RCONPORT=$DEF_RCONPORT; }
+if [ -v RCONPORT ]; then
+    [[ "$RCONPORT" =~ ^[0-9]+$ ]] && [ "$RCONPORT" -ge 1024 ] && [ "$RCONPORT" -le 65534 ] || { warn "'$RCONPORT' isn't a valid port; using ${DEF_RCONPORT}."; RCONPORT=$DEF_RCONPORT; }
+else
+    RCONPORT=$DEF_RCONPORT
+fi
 
 ##public/private check
-if [ -n "$PZ_PUBLIC" ]; then
+if [ -v PZ_PUBLIC ]; then
     case "$PZ_PUBLIC" in
         true|false) ;;
         *) warn "'$PZ_PUBLIC' isn't a valid value for PZ_PUBLIC; using default (private)."; PZ_PUBLIC="false" ;;
@@ -101,24 +105,25 @@ set_ini_option() {
 if [ -n "$PZ_PASSWORD" ]; then
   say "Setting server password."
   set_ini_option Password "$PZ_PASSWORD"
+elif [ -v PZ_PASSWORD ]; then
+  say "Setting server password to empty string."
+  set_ini_option Password ""
 else
-  say "No server password set."
+  say "No server password supplied, keeping existing value."
 fi
 
 if [ -n "$RCON_PASSWORD" ]; then
   say "Setting RCON password."
   set_ini_option RCONPassword "$RCON_PASSWORD"
+elif [ -v RCON_PASSWORD ]; then
+  say "Setting RCON password to empty string."
+  set_ini_option RCONPassword ""
 else
-  say "No RCON password set."
+  say "No RCON password supplied, keeping existing value."
 fi
 
-if [ -n "$RCONPORT" ]; then
-  say "Setting RCON port."
-  set_ini_option RCONPort "$RCONPORT"
-else
-  say "No RCON port set; using default."
-  set_ini_option RCONPort "$DEF_RCONPORT"
-fi
+say "Setting RCON port."
+set_ini_option RCONPort "$RCONPORT"
 
 say "Setting server public/private status."
 set_ini_option Public "$PZ_PUBLIC"
@@ -137,4 +142,4 @@ step "Booting the server."
 export PATH="${INSTALL_DIR}/java_arm64:$PATH"
 export LD_LIBRARY_PATH="${INSTALL_DIR}/linux64:${INSTALL_DIR}/natives:${INSTALL_DIR}:${INSTALL_DIR}/jre64/lib:${LD_LIBRARY_PATH}"
 JSIG="libjsig.so"
-LD_PRELOAD="${LD_PRELOAD}:${JSIG}" box64 $INSTALL_DIR/ProjectZomboid64 -adminpassword "$ADMIN_PW" -servername "$SERVERNAME" -port "$PORT" -udpport "$((PORT + 1))" -cachedir="$CACHEDIR" "$@"
+LD_PRELOAD="${LD_PRELOAD}:${JSIG}" exec box64 "$INSTALL_DIR/ProjectZomboid64" -adminpassword "$ADMIN_PW" -servername "$SERVERNAME" -port "$PORT" -udpport "$((PORT + 1))" -cachedir="$CACHEDIR" "$@"

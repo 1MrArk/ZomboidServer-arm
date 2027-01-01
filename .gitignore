@@ -9,6 +9,7 @@ id_rsa*
 
 # Never commit live server data / saves / logs
 Zomboid/
+zomboid-server/
 server-console.txt
 *.log
 hs_err_pid*
