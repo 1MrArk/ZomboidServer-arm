@@ -26,7 +26,7 @@ RUN apt-get update -qq && apt-get install -y -qq box64 && rm -rf /var/lib/apt/li
 
 #install depotdownloader
 RUN curl -fsSL "$(curl -fsSL https://api.github.com/repos/SteamRE/DepotDownloader/releases/latest | jq -r '.assets[].browser_download_url' | grep -iE 'linux-arm64' | head -1)" -o /tmp/dd.zip && unzip -oq /tmp/dd.zip -d "$DD_DIR" && rm /tmp/dd.zip
-RUN chmod +x "$DD_DIR/DepotDownloader" 
+RUN chmod +x "$DD_DIR/DepotDownloader"
 
 #init work directory and copy over the files
 WORKDIR /server/
