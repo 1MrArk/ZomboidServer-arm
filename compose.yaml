@@ -1,0 +1,16 @@
+services:
+  zomboid:
+    container_name: zomboid
+    image: pz_test:latest
+    restart: unless-stopped
+    stop_grace_period: 30s
+    ports:
+      - "16261:16261/udp"
+      - "16262:16262/udp"
+      - "27015:27015/tcp"
+    volumes:
+      - ./Zomboid:/Zomboid
+      - ./backups:/pz_backups
+      - ./zomboid-server:/zomboid-server
+    environment:
+      - ADMIN_PW=12345 # test value, server wont launch w/o it
