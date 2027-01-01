@@ -3,10 +3,11 @@ set -eo pipefail
 #### existing vars
 # RAM_GB
 # PORT
-# RCONPORT
-# ADMIN_PW
-# PZ_PASSWORD
-# PZ_PUBLIC: true/false
+# RCON_PORT
+# ADMIN_PASSWORD
+# SERVER_PASSWORD
+# SERVER_NAME
+# SERVER_PUBLIC: true/false
 # RCON_PASSWORD
 
 #pretty output
@@ -20,16 +21,16 @@ ask()  { local p="$1" d="${2:-}" a; read -rp "$(printf '\033[1;36m?\033[0m') $p 
 #env variables
 DEF_RAM="8"
 DEF_PORT="16261"
-DEF_RCONPORT="27015"
-SERVERNAME="${PZ_SERVERNAME:-My Project Zomboid Server}"
+DEF_RCON_PORT="27015"
+SERVERNAME="${SERVER_NAME:-My Project Zomboid Server}"
 WS="$INSTALL_DIR/steamapps/workshop/content/108600"
 
 #env check
 
 ##admin password check
 bad_pw() { case "$1" in *' '*|*'"'*|*"'"*|*'\'*) return 0 ;; *) return 1 ;; esac; }
-if [ -z "$ADMIN_PW" ] || bad_pw "$ADMIN_PW"; then
-  echo "ERROR: ADMIN_PW is not set or contains invalid characters (spaces, quotes, backslashes)."
+if [ -z "$ADMIN_PASSWORD" ] || bad_pw "$ADMIN_PASSWORD"; then
+  echo "ERROR: ADMIN_PASSWORD is not set or contains invalid characters (spaces, quotes, backslashes)."
   exit 1
 fi
 
@@ -42,26 +43,26 @@ AVAIL_DISK_GB=$(df -BG --output=avail "$(dirname "$INSTALL_DIR")" 2>/dev/null | 
 
 ##port check
 [[ "$PORT" =~ ^[0-9]+$ ]] && [ "$PORT" -ge 1024 ] && [ "$PORT" -le 65534 ] || { warn "'$PORT' isn't a valid port; using ${DEF_PORT}."; PORT=$DEF_PORT; }
-if [ -v RCONPORT ]; then
-    [[ "$RCONPORT" =~ ^[0-9]+$ ]] && [ "$RCONPORT" -ge 1024 ] && [ "$RCONPORT" -le 65534 ] || { warn "'$RCONPORT' isn't a valid port; using ${DEF_RCONPORT}."; RCONPORT=$DEF_RCONPORT; }
+if [ -v RCON_PORT ]; then
+    [[ "$RCON_PORT" =~ ^[0-9]+$ ]] && [ "$RCON_PORT" -ge 1024 ] && [ "$RCON_PORT" -le 65534 ] || { warn "'$RCON_PORT' isn't a valid port; using ${DEF_RCON_PORT}."; RCON_PORT=$DEF_RCON_PORT; }
 else
-    RCONPORT=$DEF_RCONPORT
+    RCON_PORT=$DEF_RCON_PORT
 fi
 
 ##public/private check
-if [ -v PZ_PUBLIC ]; then
-    case "$PZ_PUBLIC" in
+if [ -v SERVER_PUBLIC ]; then
+    case "$SERVER_PUBLIC" in
         true|false) ;;
-        *) warn "'$PZ_PUBLIC' isn't a valid value for PZ_PUBLIC; using default (private)."; PZ_PUBLIC="false" ;;
+        *) warn "'$SERVER_PUBLIC' isn't a valid value for SERVER_PUBLIC; using default (private)."; SERVER_PUBLIC="false" ;;
     esac
 else
     say "No public/private status set; defaulting to private."
-    PZ_PUBLIC="false"
+    SERVER_PUBLIC="false"
 fi
 
 #game branch
-if [ -n "${PZ_BRANCH-}" ]; then
-  BRANCH="$PZ_BRANCH"
+if [ -n "${SERVER_BRANCH-}" ]; then
+  BRANCH="$SERVER_BRANCH"
 else
   say "No branch specified; using default."
   BRANCH="public"
@@ -102,10 +103,10 @@ set_ini_option() {
   fi
 }
 ##write the server config
-if [ -n "$PZ_PASSWORD" ]; then
+if [ -n "$SERVER_PASSWORD" ]; then
   say "Setting server password."
-  set_ini_option Password "$PZ_PASSWORD"
-elif [ -v PZ_PASSWORD ]; then
+  set_ini_option Password "$SERVER_PASSWORD"
+elif [ -v SERVER_PASSWORD ]; then
   say "Setting server password to empty string."
   set_ini_option Password ""
 else
@@ -123,10 +124,10 @@ else
 fi
 
 say "Setting RCON port."
-set_ini_option RCONPort "$RCONPORT"
+set_ini_option RCONPort "$RCON_PORT"
 
 say "Setting server public/private status."
-set_ini_option Public "$PZ_PUBLIC"
+set_ini_option Public "$SERVER_PUBLIC"
 
 say "Creating wrapper script for starting the server."
 mkdir -p "$INSTALL_DIR/java_arm64"
@@ -142,4 +143,4 @@ step "Booting the server."
 export PATH="${INSTALL_DIR}/java_arm64:$PATH"
 export LD_LIBRARY_PATH="${INSTALL_DIR}/linux64:${INSTALL_DIR}/natives:${INSTALL_DIR}:${INSTALL_DIR}/jre64/lib:${LD_LIBRARY_PATH}"
 JSIG="libjsig.so"
-LD_PRELOAD="${LD_PRELOAD}:${JSIG}" exec box64 "$INSTALL_DIR/ProjectZomboid64" -adminpassword "$ADMIN_PW" -servername "$SERVERNAME" -port "$PORT" -udpport "$((PORT + 1))" -cachedir="$CACHEDIR" "$@"
+LD_PRELOAD="${LD_PRELOAD}:${JSIG}" exec box64 "$INSTALL_DIR/ProjectZomboid64" -adminpassword "$ADMIN_PASSWORD" -servername "$SERVERNAME" -port "$PORT" -udpport "$((PORT + 1))" -cachedir="$CACHEDIR" "$@"
